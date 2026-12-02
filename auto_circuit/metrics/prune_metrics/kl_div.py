@@ -46,7 +46,5 @@ def measure_kl_div(
             circuit_logprob_list.append(log_softmax(circuit_out[batch.key], dim=-1))
             default_logprob_list.append(default_logprobs[batch.key])
         kl = multibatch_kl_div(t.cat(circuit_logprob_list), t.cat(default_logprob_list))
-
-        # Numerical errors can cause tiny negative values in KL divergence
-        circuit_kl_divs.append((edge_count, max(kl.item(), 0)))
+        circuit_kl_divs.append((edge_count, kl.item()))
     return circuit_kl_divs
