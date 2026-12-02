@@ -210,14 +210,16 @@ def multibatch_kl_div(input_logprobs: t.Tensor, target_logprobs: t.Tensor) -> t.
         The average KL divergence between the input and target log probabilities.
     """
     assert input_logprobs.shape == target_logprobs.shape
+    # Renormalise in float64: float32 log_softmax leaves ~1e-7 normalisation error,
+    # which swamps (and can make negative) any KL below ~1e-7.
     kl_div_sum = t.nn.functional.kl_div(
-        input_logprobs,
-        target_logprobs,
+        t.log_softmax(input_logprobs.double(), dim=-1),
+        t.log_softmax(target_logprobs.double(), dim=-1),
         reduction="sum",
         log_target=True,
     )
     n_batch = math.prod(input_logprobs.shape[:-1])
-    return kl_div_sum / n_batch
+    return (kl_div_sum / n_batch).to(input_logprobs.dtype)
 
 
 def flat_prune_scores(prune_scores: PruneScores) -> t.Tensor:
